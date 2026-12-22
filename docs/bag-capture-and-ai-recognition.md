@@ -1,178 +1,47 @@
-# Bag Capture and AI Recognition
+# DigiHoard — Bag Capture & AI Recognition Notes
 
-## Overview
+Summary of design discussion (Dec 22, 2026) covering MVP data capture, video capture, calibration grids, and bag identification.
 
-DigiHoard's core value proposition is turning a quick photo of a storage bag into a searchable inventory. This document describes the capture flow and AI recognition architecture.
+## MVP Recognition Prototype (No App Required)
 
-## Capture Best Practices
+- Prototype the AI recognition loop without building the Flutter app first.
+- Take a photo of a cluttered surface, send it to a multimodal API (Claude or GPT-4o) with a prompt asking it to list every distinct object, give each a short name, and return bounding box coordinates as JSON.
+- Draw the returned boxes over the original image to validate segmentation quality.
+- A short Python script or the API playground in a browser gets this working in an afternoon.
+- The neutral capture bag background is critical — uniform color is what makes segmentation reliable. Without it, the model guesses at item boundaries.
+- Open question to test early: does a single wide shot give enough resolution per item, or is a second tighter pass needed? This decides whether the MVP is one snap or two.
 
-### Photo Guidelines for Users
+## Video Capture Idea
 
-1. **Lay the bag flat** on a contrasting surface
-2. **Good lighting** - avoid harsh shadows
-3. **Frame all edges** - include the full bag in the shot
-4. **Clear focus** - items should be readable
-5. **Single layer** - avoid stacking bags
+- Video could fit the workflow better than stills. As each item is dropped into the bin, the motion gives the model a clean signal — that object just moved, it's now stationary, grab a frame at the settle event.
+- Sample keyframes at each settle event rather than processing every frame, keeping API cost sane.
+- Tradeoff: building a frame-extraction pipeline and handling larger video file sizes on mobile.
+- Benefit: the physical act of loading the bin becomes the capture step with zero extra taps.
+- **Limitation with tiny components**: dense drawers of small identical items (screws, resistors) break video — the model can't distinguish them by motion, and a single wide still won't resolve each one unless the frame is close enough to cover one small patch at a time.
+- Honest MVP approach for dense drawers: one bag photo per drawer section rather than one shot of the whole drawer.
 
-### Capture UI Elements
+## Calibration Grid on the Bag
 
-The capture screen includes:
+- Print faint equidistant lines on the bag at a known spacing (half inch or one centimeter) so the model can convert pixel distances to real-world measurements for every detected item.
+- Keep lines faint enough not to be confused with item edges during segmentation.
+- Ensure the grid extends near bag edges so items there still have reference lines nearby.
+- A checkerboard or ArUco marker pattern in the corners would be more robust (designed specifically for machine calibration), but a simple grid is probably enough for v1.
 
-- **Framing guide**: Corner markers showing ideal bag placement
-- **Tips overlay**: Quick reminders for good captures
-- **Multiple input options**:
-  - Device camera (primary)
-  - Photo gallery picker
-  - Sample bags (for demo/testing)
+## QR Code + Human-Readable Bag ID
 
-## AI Recognition Architecture
+- Pre-printed bags with a QR code serving as a unique identifier. Scanning the QR tells the app the bag's identity and pulls its stored location in the hierarchy automatically — no menu tapping to assign a container. Photo, size data, and container assignment land in one step.
+- Design decision: QR sits in a dedicated corner border (not inside the grid area) so it doesn't occlude items or throw off segmentation near that edge. Users are instructed to keep items out of that zone.
+- Instead of a long hex UUID, use a **wordlist UUID**: map UUID chunks to words from a curated list, producing human-readable pairs like "frog lips" or "patient love."
+  - Diceware-style: five random words from a ~7,700-word list yields ~40 bits of entropy — plenty for tagging bags.
+  - Alternative: random adjective-noun pair generated on the fly, reads more naturally.
+  - A server-side registry is needed to guarantee no two bags share a pair (pure randomness can collide), but at a few thousand bags the odds are tiny.
+- **Pre-printed batch workflow**: bags are pre-printed, never generated at runtime. Generate the entire batch upfront in a script, dedupe it, then send to the printer. No runtime collision checks needed — just a unique index on the code column in the database as a safety net.
+- Open: whether to retry on collision during batch generation or simply regenerate the conflicting entry.
 
-### Provider Interface
+## Next Steps (from spec build sequence)
 
-The recognition system uses a pluggable provider pattern:
-
-```dart
-abstract class AIRecognitionProvider {
-  Future<List<DetectedItem>> recognizeItems(String imageData);
-}
-```
-
-### Current Implementation: SimulatedAIProvider
-
-For the prototype, `SimulatedAIProvider` generates realistic mock data:
-
-- Returns 3-7 items per bag
-- Uses realistic item categories:
-  - Cables (USB-C, Lightning, HDMI, etc.)
-  - Batteries (AA, AAA, 9V, coin cell)
-  - Tools (screwdrivers, pliers, wrenches)
-  - Hardware (zip ties, velcro, rubber bands)
-  - Electronics (SD cards, USB drives, adapters)
-  - Office supplies (tape, scissors, markers)
-
-- Generates non-overlapping bounding boxes
-- Assigns confidence scores (75-99%)
-- Simulates ~1.5 second processing delay
-
-### Future: Real AI Providers
-
-The architecture supports drop-in real providers:
-
-```dart
-class ClaudeVisionProvider implements AIRecognitionProvider {
-  final String apiKey;
-  
-  @override
-  Future<List<DetectedItem>> recognizeItems(String imageData) async {
-    // Send image to Claude's multimodal API
-    // Parse response into DetectedItem list
-    // Return with actual bounding boxes
-  }
-}
-
-class GPT4oProvider implements AIRecognitionProvider {
-  // Similar implementation for OpenAI's vision API
-}
-```
-
-### Expected API Prompt Structure
-
-For real AI integration, the prompt should:
-
-1. **Request structured output**: JSON format for items and positions
-2. **Include item categories**: Guide the AI on expected item types
-3. **Request bounding boxes**: Normalized coordinates (0-1 range)
-4. **Ask for confidence**: Let AI indicate uncertainty
-
-Example prompt template:
-
-```
-Analyze this image of a storage bag. Identify all visible items.
-
-For each item, provide:
-- name: descriptive name (e.g., "USB-C to Lightning Cable")
-- x, y: top-left corner position (0-1 normalized)
-- width, height: bounding box size (0-1 normalized)
-- confidence: your certainty (0-1)
-
-Return JSON array of items. Focus on:
-- Cables and adapters
-- Batteries
-- Tools
-- Electronics
-- Office supplies
-- Hardware items
-
-Ignore the bag itself. Only identify contents.
-```
-
-## DetectedItem Data Structure
-
-```dart
-class DetectedItem {
-  final String id;        // Unique identifier
-  String name;            // Human-readable name (editable)
-  final double x;         // X position (0-1)
-  final double y;         // Y position (0-1)
-  final double width;     // Bounding box width (0-1)
-  final double height;    // Bounding box height (0-1)
-  final double confidence;// AI confidence (0-1)
-  bool isRemoved;         // Soft delete flag
-}
-```
-
-## Post-Recognition Editing
-
-Users can:
-
-1. **Edit item names**: Tap to rename incorrectly identified items
-2. **Remove items**: Delete false positives
-3. **Add items**: Manually add missed items
-4. **Select position**: Tap item in list to highlight on photo
-
-## Bounding Box Rendering
-
-The `BoundingBoxOverlay` widget renders detected items:
-
-- **Normal mode**: Amber boxes with item name labels
-- **Selected mode**: Primary color highlight, thicker border
-- **Detail/highlight mode**: Pulsing animation to draw attention
-
-Coordinates are normalized (0-1) and scaled to actual image dimensions at render time.
-
-## Item Removal (Compaction)
-
-When items are taken from storage:
-
-1. User searches for item
-2. Taps result to see in original photo
-3. Taps "Mark as Removed"
-4. Item's `isRemoved` flag set to `true`
-5. Item no longer appears in search results
-6. Original data preserved for history
-
-This non-destructive approach:
-- Maintains accurate photo records
-- Allows for "undo" capability
-- Supports future analytics (item movement patterns)
-
-## Performance Considerations
-
-### Image Optimization
-
-- Maximum dimension: 1920px
-- JPEG quality: 85%
-- Compression before upload
-
-### Storage
-
-- Images stored as base64 in localStorage
-- Consider IndexedDB for larger catalogs
-- Cloud sync for cross-device (future)
-
-### Recognition Latency
-
-- Simulated: 1.5s delay
-- Real AI: 2-5s expected
-- UI shows processing indicator
-- Background processing possible (future)
+1. Merge PR #1 (planning docs) into main on vgcrld/digihoard.
+2. Resolve open spec questions: offline capture queueing, AI auto-naming vs. confirmation, hierarchy depth limits, family sharing, insurance PDF export, capture bag color/sizing.
+3. Scaffold the Flutter app and Container > Item > Photo/Crop data model.
+4. Build the single-photo Capture + AI recognition MVP.
+5. Then Search, Compaction, v2 Marketplace plumbing, and the physical starter kit.

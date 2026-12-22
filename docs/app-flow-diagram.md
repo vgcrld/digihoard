@@ -1,146 +1,56 @@
-# DigiHoard App Flow Diagram
+# DigiHord App Flow Diagram
 
-## Primary User Flows
+Core user flow for DigiHord, designed so **search is always one tap from Home** and **nothing is more than two taps deep**.
 
-### Flow 1: Capture New Bag
+## Mermaid Flowchart
 
-```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│    Home     │───>│   Capture   │───>│ Recognition │───>│    Home     │
-│             │    │   Screen    │    │   Results   │    │  (updated)  │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-     │                   │                   │                   │
-     │               Take/Pick          AI Processing         Items
-     │                 Photo            + Edit Items          Saved
-     │                   │                   │                   │
-     └───────────────────┴───────────────────┴───────────────────┘
-              Tap "Snap"              Select Container         Auto-return
-```
+```mermaid
+graph TD
+    H["Home Screen<br/>• Big 'Snap' button<br/>• Search bar<br/>• Recent containers (horizontal scroll)"]
 
-### Flow 2: Search for Item
+    %% Primary Capture Flow (<= 2 taps)
+    subgraph Capture["Core Capture Flow"]
+        CAM["Full-Screen Camera<br/>Bag-edge overlay hint"]
+        AI["Real-Time AI Detection<br/>Names & circles items"]
+        RES["Results Screen<br/>• Item thumbnails + AI names<br/>• 'Where does this go?'<br/>• Existing bin/bag chips + '+'"]
+        CHIP["Assign to Existing Container<br/>(Tap a bin/bag chip)"]
+        NEW["Create New Container<br/>(Tap '+', name it or accept AI suggestion)"]
+        SAVED["Items Saved & Indexed"]
+    end
 
-```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│    Home     │───>│   Search    │───>│    Item     │
-│             │    │   Results   │    │   Detail    │
-└─────────────┘    └─────────────┘    └─────────────┘
-     │                   │                   │
-   Enter              Tap on              View item
-   Query              Result              in photo
-     │                   │                   │
-     └───────────────────┴───────────────────┘
-            One-tap                See location
-            search                 Mark removed
-```
+    H -- "Tap 1: Snap" --> CAM
+    CAM -- "Tap 2: Shoot photo" --> AI
+    AI --> RES
+    RES -- "Tap existing chip" --> CHIP
+    RES -- "Tap '+' chip" --> NEW
+    CHIP --> SAVED
+    NEW --> SAVED
+    SAVED --> H
 
-### Flow 3: Browse Containers
+    %% Quick Search & Browse (1 tap from Home)
+    subgraph QuickAccess["One-Tap Access from Home"]
+        SEARCH["Search<br/>Find items or containers"]
+        RECENT["Container View<br/>Contents of selected bin/bag"]
+    end
 
-```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│    Home     │───>│  Container  │───>│    Item     │
-│             │    │   Detail    │    │   Detail    │
-└─────────────┘    └─────────────┘    └─────────────┘
-     │                   │                   │
-   Tap on            Expand              Select
-   Container           Bag                Item
-     │                   │                   │
-     └───────────────────┴───────────────────┘
-          View bags          View all items
-          + items            in original photo
-```
+    H -- "Tap 1: Search bar" --> SEARCH
+    H -- "Tap 1: Recent container" --> RECENT
 
-## State Transitions
+    %% Secondary Branch: Compaction Workflow
+    subgraph Compaction["Compaction Workflow (Secondary Branch)"]
+        MERGE["Merge Trays / Containers<br/>Combine items into one container"]
+        RESHOOT["Re-Shoot One Photo<br/>AI refreshes item list for merged container"]
+        SOFTDEL["Old Container Soft-Deleted<br/>Retained for grace period before permanent removal"]
+    end
 
-```
-                    ┌──────────────────────────────────┐
-                    │                                  │
-                    ▼                                  │
-┌─────────┐    ┌─────────┐    ┌─────────┐    ┌────────┴─┐
-│ Loading │───>│  Home   │───>│ Capture │───>│Recognition│
-└─────────┘    └────┬────┘    └─────────┘    └──────────┘
-                    │                              │
-                    │         ┌─────────┐          │
-                    ├────────>│ Search  │<─────────┤
-                    │         └────┬────┘          │
-                    │              │               │
-                    │         ┌────▼────┐          │
-                    │         │  Item   │          │
-                    │         │ Detail  │          │
-                    │         └────┬────┘          │
-                    │              │               │
-                    │         ┌────▼────┐          │
-                    └────────>│Container│<─────────┘
-                              │ Detail  │
-                              └─────────┘
+    RECENT -- "Compact / Merge" --> MERGE
+    MERGE --> RESHOOT
+    RESHOOT --> SOFTDEL
+    SOFTDEL --> H
 ```
 
-## Data Flow
+## Navigation Principles
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        AppState (Provider)                       │
-├─────────────────────────────────────────────────────────────────┤
-│  containers: List<StorageContainer>                              │
-│  bags: List<StoredBag>                                          │
-│  searchResults: List<SearchResult>                              │
-│  isLoading: bool                                                │
-└─────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                        StorageService                            │
-├─────────────────────────────────────────────────────────────────┤
-│  - Save/load from SharedPreferences                             │
-│  - CRUD operations for containers and bags                      │
-│  - Search functionality                                         │
-│  - Sample data seeding                                          │
-└─────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                     AIRecognitionService                         │
-├─────────────────────────────────────────────────────────────────┤
-│  Provider interface (pluggable)                                 │
-│  - SimulatedAIProvider (current)                                │
-│  - Future: ClaudeVisionProvider, GPT4oProvider                  │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-## Screen Components
-
-```
-HomeScreen
-├── SearchBar (one-tap access)
-├── SnapButton (primary action)
-└── ContainerList
-    └── ContainerCard (tap to detail)
-
-CaptureScreen
-├── FramingGuide (visual helper)
-├── CaptureOptions (camera/gallery)
-└── SampleBagCards (demo mode)
-
-RecognitionScreen
-├── ImagePreview
-│   └── BoundingBoxOverlay
-├── ContainerPicker
-│   └── ContainerChip / AddContainerChip
-└── ItemList
-    └── ItemCard (editable, removable)
-
-SearchResultsScreen
-├── SearchBar
-└── ResultsList
-    └── SearchResultCard (tap for detail)
-
-ItemDetailScreen
-├── ImagePreview
-│   └── BoundingBoxOverlay (highlight mode)
-└── ItemInfo (location, date, confidence)
-
-ContainerDetailScreen
-└── BagList
-    └── BagCard (expandable)
-        ├── ImagePreview
-        └── ItemChips
-```
+- **One-tap search:** The search bar lives at the top of the Home screen for instant lookup.
+- **Two-tap max depth:** Core capture and container access stay within two taps from Home.
+- **Safe compaction:** Merging containers requires only a single re-shot photo, and the retired container is soft-deleted for a grace period so nothing is lost accidentally.

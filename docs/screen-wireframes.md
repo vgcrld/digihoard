@@ -1,231 +1,91 @@
-# DigiHoard Screen Wireframes
+# DigiHord Screen Wireframes
 
-## Design Principles
+Simple layout sketches for the three main DigiHord screens.
 
-- **One primary action per screen**: Users should never be confused about what to do next
-- **One-tap search**: Search is always immediately accessible from Home
-- **Max two taps deep**: Any item can be found within two navigation actions
-- **Mobile-first**: Touch-friendly targets, thumb-reachable actions
+> **Design rule:** Every screen has **exactly one primary action**, and nothing is more than two taps deep.
 
 ---
 
-## 1. Home Screen
+## Screen 1 — Home
+
+**Primary action:** Tap **Snap** (to start capturing items).
 
 ```
-┌──────────────────────────────────────┐
-│  [Logo] DigiHoard                     │
-│  Find anything in your storage        │
-│                                       │
-│  ┌────────────────────────────────┐  │
-│  │ 🔍 Search for anything...       │  │
-│  │    "USB cables", "batteries"    │  │
-│  └────────────────────────────────┘  │
-│                                       │
-│  ┌────────────────────────────────┐  │
-│  │  📷  SNAP A BAG                 │  │
-│  │      [Primary Action Button]    │  │
-│  └────────────────────────────────┘  │
-│                                       │
-│  Your Containers                      │
-│  3 locations · 5 bags                 │
-│                                       │
-│  ┌─────────────────────────────────┐ │
-│  │ 🏠 Garage > Top Shelf       [>] │ │
-│  │    1 bag                        │ │
-│  └─────────────────────────────────┘ │
-│  ┌─────────────────────────────────┐ │
-│  │ 🚪 Hall Closet > Electronics[>] │ │
-│  │    2 bags                       │ │
-│  └─────────────────────────────────┘ │
-│  ┌─────────────────────────────────┐ │
-│  │ 🍳 Kitchen > Junk Drawer    [>] │ │
-│  │    1 bag                        │ │
-│  └─────────────────────────────────┘ │
-└──────────────────────────────────────┘
++-----------------------------------+
+|  [ Search items or containers... ]|  <- Top: 1-tap Search bar
+|                                   |
+|                                   |
+|         +---------------+         |
+|         |               |         |
+|         |     SNAP      |         |  <- Center: 1 large "Snap" button
+|         |               |         |     (Primary action)
+|         +---------------+         |
+|                                   |
+|                                   |
+|  Recent Containers                |
+|  +---------+ +---------+ +-----+  |  <- Bottom: Horizontal scroll of
+|  | Cables  | | Winter  | |Camping|     recent bins/bags with names
+|  | Bin     | | Bag     | | Tote  |
+|  +---------+ +---------+ +-----+  |
++-----------------------------------+
 ```
-
-**Key Elements:**
-- Logo and tagline at top
-- Prominent search bar (one-tap access)
-- Primary "Snap a Bag" action button
-- Container list with counts and navigation
 
 ---
 
-## 2. Capture Screen
+## Screen 2 — Camera
+
+**Primary action:** Tap **Shoot** (to capture the photo).
 
 ```
-┌──────────────────────────────────────┐
-│ [<] Snap a Bag                        │
-│                                       │
-│  ┌────────────────────────────────┐  │
-│  │ ┌──┐                      ┌──┐ │  │
-│  │                                │  │
-│  │        [Framing Guide]         │  │
-│  │     📷 Frame the bag edges     │  │
-│  │                                │  │
-│  │   Lay flat • Good lighting     │  │
-│  │        • Clear focus           │  │
-│  │                                │  │
-│  │ └──┘                      └──┘ │  │
-│  └────────────────────────────────┘  │
-│                                       │
-│  ┌────────────────────────────────┐  │
-│  │ 📷 Take Photo              [>] │  │
-│  │    Use device camera            │  │
-│  └────────────────────────────────┘  │
-│                                       │
-│  ┌────────────────────────────────┐  │
-│  │ 🖼️ Choose from Gallery     [>] │  │
-│  │    Select existing photo        │  │
-│  └────────────────────────────────┘  │
-│                                       │
-│  — Or try with sample bags —          │
-│                                       │
-│  ┌──────────┐  ┌──────────┐          │
-│  │ 🔧 Tools │  │ 🔌 Cables│          │
-│  └──────────┘  └──────────┘          │
-└──────────────────────────────────────┘
++-----------------------------------+
+|  (Full-screen live camera view)   |
+|                                   |
+|    + - - - - - - - - - - - - +    |
+|    |                         |    |
+|    |   Subtle rectangular    |    |  <- Bag-edge overlay hint
+|    |   overlay hinting at    |    |     for framing the capture bag
+|    |   capture bag edges     |    |
+|    |                         |    |
+|    |                         |    |
+|    + - - - - - - - - - - - - +    |
+|                                   |
+|              ( Shoot )            |  <- Bottom: Small "Shoot" button
+|                                   |     (Primary action)
++-----------------------------------+
 ```
-
-**Key Elements:**
-- Framing guide with corner markers
-- Primary camera action
-- Gallery fallback
-- Sample bags for testing without camera
 
 ---
 
-## 3. Recognition Results Screen
+## Screen 3 — Results
+
+**Primary action:** Assign a container (tap an existing chip or **+**).
 
 ```
-┌──────────────────────────────────────┐
-│ [<] Review Items             [Save]   │
-│                                       │
-│  ┌────────────────────────────────┐  │
-│  │                                │  │
-│  │   [Photo with Bounding Boxes]  │  │
-│  │   ┌───────────┐                │  │
-│  │   │USB Cable  │  ┌─────────┐   │  │
-│  │   └───────────┘  │Tape     │   │  │
-│  │                  └─────────┘   │  │
-│  └────────────────────────────────┘  │
-│                                       │
-│  ╭────────────────────────────────╮  │
-│  │ 5 items detected        [+ Add]│  │
-│  │                                │  │
-│  │ Save to container:             │  │
-│  │ [Garage > Shelf] [Closet] [+]  │  │
-│  │                                │  │
-│  │ ┌─────────────────────────┐    │  │
-│  │ │▌USB-C Cable       95% ✕│    │  │
-│  │ └─────────────────────────┘    │  │
-│  │ ┌─────────────────────────┐    │  │
-│  │ │▌Electrical Tape   89% ✕│    │  │
-│  │ └─────────────────────────┘    │  │
-│  │ ┌─────────────────────────┐    │  │
-│  │ │▌Screwdriver Set   92% ✕│    │  │
-│  │ └─────────────────────────┘    │  │
-│  │                                │  │
-│  │ ┌────────────────────────────┐│  │
-│  │ │   Save to Garage > Shelf   ││  │
-│  │ └────────────────────────────┘│  │
-│  ╰────────────────────────────────╯  │
-└──────────────────────────────────────┘
++-----------------------------------+
+|  Detected Items                   |
+|                                   |
+|  +-----------+   +-----------+    |  <- Grid of thumbnails, each with
+|  |  [thumb]  |   |  [thumb]  |    |     an AI-generated item name
+|  | USB-C Hub |   | HDMI Cord |    |
+|  +-----------+   +-----------+    |
+|                                   |
+|  +-----------+   +-----------+    |
+|  |  [thumb]  |   |  [thumb]  |    |
+|  | AA Pack   |   | Tape Roll |    |
+|  +-----------+   +-----------+    |
+|                                   |
+|  Where does this go?              |  <- Label + tappable container chips
+|  [ Cables Bin ]  [ Garage Tote ]  |     (Primary action: pick or create)
+|  [ Desk Bag ]    [ + New ]        |  <- "+" chip creates a new container
++-----------------------------------+
 ```
-
-**Key Elements:**
-- Photo preview with bounding box overlays
-- Item list with editable names and confidence %
-- Container chip selector with "+" for new
-- Remove (✕) button for each item
-- Clear save action button
 
 ---
 
-## 4. Search Results Screen
+## Summary of Primary Actions
 
-```
-┌──────────────────────────────────────┐
-│ [<] Search                            │
-│                                       │
-│  ┌────────────────────────────────┐  │
-│  │ 🔍 usb cable              [🔍] │  │
-│  └────────────────────────────────┘  │
-│                                       │
-│  ┌─────────────────────────────────┐ │
-│  │ [📦]  USB-C Cable           [✕]│ │
-│  │       📍 Hall Closet > Elec... │ │
-│  └─────────────────────────────────┘ │
-│  ┌─────────────────────────────────┐ │
-│  │ [📦]  Lightning Cable       [✕]│ │
-│  │       📍 Hall Closet > Elec... │ │
-│  └─────────────────────────────────┘ │
-│  ┌─────────────────────────────────┐ │
-│  │ [📦]  USB Hub               [✕]│ │
-│  │       📍 Hall Closet > Elec... │ │
-│  └─────────────────────────────────┘ │
-│                                       │
-└──────────────────────────────────────┘
-```
-
-**Key Elements:**
-- Search bar with current query
-- Results with item name and container path
-- Quick "mark removed" action (✕)
-- Tap result to see item detail
-
----
-
-## 5. Item Detail Screen
-
-```
-┌──────────────────────────────────────┐
-│ [<] USB-C Cable                       │
-│                                       │
-│  ┌────────────────────────────────┐  │
-│  │                                │  │
-│  │   [Photo with Item Highlighted]│  │
-│  │        ┌─────────────┐        │  │
-│  │        │ ✨ITEM✨    │        │  │
-│  │        └─────────────┘        │  │
-│  │                                │  │
-│  └────────────────────────────────┘  │
-│                                       │
-│  ╭────────────────────────────────╮  │
-│  │  USB-C Cable                   │  │
-│  │                                │  │
-│  │  📍 Location                   │  │
-│  │     Hall Closet > Electronics  │  │
-│  │                                │  │
-│  │  📅 Captured                   │  │
-│  │     Dec 22, 2026               │  │
-│  │                                │  │
-│  │  🤖 AI Confidence              │  │
-│  │     95%                        │  │
-│  │                                │  │
-│  │  ┌────────────────────────────┐│  │
-│  │  │  ✕ Mark as Removed         ││  │
-│  │  └────────────────────────────┘│  │
-│  ╰────────────────────────────────╯  │
-└──────────────────────────────────────┘
-```
-
-**Key Elements:**
-- Original photo with item highlighted/pulsing
-- Item details (name, location, capture date)
-- AI confidence score
-- "Mark as Removed" action
-
----
-
-## Navigation Flow
-
-```
-Home
- ├── Search → Results → Item Detail
- ├── Snap → Capture → Recognition → (back to Home)
- └── Container → Bag List → Item Detail
-```
-
-Maximum depth: 2 taps from Home to any content
+| Screen | Primary Action |
+| :---- | :---- |
+| **Screen 1 — Home** | Tap **Snap** |
+| **Screen 2 — Camera** | Tap **Shoot** |
+| **Screen 3 — Results** | Assign container (tap an existing chip or **+**) |
