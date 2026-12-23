@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../services/app_state.dart';
-import '../widgets/bounding_box_overlay.dart';
 import '../widgets/container_picker.dart';
+import '../widgets/photo_with_boxes.dart';
 
 class RecognitionScreen extends StatefulWidget {
   final String imageData;
@@ -24,9 +24,12 @@ class RecognitionScreen extends StatefulWidget {
 class _RecognitionScreenState extends State<RecognitionScreen> {
   List<DetectedItem> _detectedItems = [];
   bool _isProcessing = true;
+  String? _error;
   String? _selectedItemId;
   StorageContainer? _selectedContainer;
   final _editControllers = <String, TextEditingController>{};
+
+  bool get _isSampleBag => widget.imageData.startsWith('SAMPLE_BAG');
 
   @override
   void initState() {
@@ -44,23 +47,29 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
 
   Future<void> _runRecognition() async {
     final appState = context.read<AppState>();
-    
+
     try {
       final items = await appState.recognizeItems(widget.imageData);
+      if (!mounted) return;
       setState(() {
         _detectedItems = items;
         _isProcessing = false;
+        _error = null;
         for (final item in items) {
           _editControllers[item.id] = TextEditingController(text: item.name);
         }
       });
     } catch (e) {
-      setState(() => _isProcessing = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Recognition failed: $e')),
-        );
-      }
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+        _error = e.toString()
+            .replaceFirst('Exception: ', '')
+            .replaceFirst(
+              'TimeoutException after 0:05:00.000000: Future not completed',
+              'Grok took too long to analyze this photo. Try again.',
+            );
+      });
     }
   }
 
@@ -154,7 +163,9 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
       ),
       body: _isProcessing
           ? _buildProcessingView()
-          : _buildResultsView(),
+          : _error != null
+              ? _buildErrorView()
+              : _buildResultsView(),
     );
   }
 
@@ -170,15 +181,55 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
           ),
           const SizedBox(height: 24),
           Text(
-            'AI is analyzing your bag...',
+            _isSampleBag
+                ? 'Loading demo detections...'
+                : 'Grok is analyzing your photo...',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           Text(
-            'Detecting items and reading labels',
+            _isSampleBag
+                ? 'Sample bags use placeholder names'
+                : 'This can take a minute on a cluttered photo',
             style: TextStyle(color: Colors.grey[600]),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildErrorView() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, size: 48, color: Colors.red[400]),
+            const SizedBox(height: 16),
+            Text(
+              'Could not analyze this photo',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _error ?? 'Recognition failed.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey[700]),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _isProcessing = true;
+                  _error = null;
+                });
+                _runRecognition();
+              },
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -187,11 +238,11 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
     return Column(
       children: [
         Expanded(
-          flex: 5,
+          flex: 6,
           child: _buildImagePreview(),
         ),
         Expanded(
-          flex: 6,
+          flex: 5,
           child: _buildItemsList(),
         ),
       ],
@@ -216,28 +267,16 @@ class _RecognitionScreenState extends State<RecognitionScreen> {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (isSample)
-                _buildSampleBagPlaceholder()
-              else if (widget.imageBytes != null)
-                Image.memory(
-                  widget.imageBytes!,
-                  fit: BoxFit.cover,
-                )
-              else
-                _buildSampleBagPlaceholder(),
-              BoundingBoxOverlay(
-                items: _detectedItems,
-                selectedItemId: _selectedItemId,
-                onItemTap: (itemId) {
-                  setState(() {
-                    _selectedItemId = _selectedItemId == itemId ? null : itemId;
-                  });
-                },
-              ),
-            ],
+          child: PhotoWithBoxes(
+            imageBytes: isSample ? null : widget.imageBytes,
+            placeholder: _buildSampleBagPlaceholder(),
+            items: _detectedItems,
+            selectedItemId: _selectedItemId,
+            onItemTap: (itemId) {
+              setState(() {
+                _selectedItemId = _selectedItemId == itemId ? null : itemId;
+              });
+            },
           ),
         ),
       ),

@@ -1,6 +1,10 @@
+import 'dart:convert';
 import 'dart:math';
-import '../models/models.dart';
+
+import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
+
+import '../models/models.dart';
 
 abstract class AIRecognitionProvider {
   Future<List<DetectedItem>> recognizeItems(String imageData);
@@ -68,8 +72,77 @@ class SimulatedAIProvider implements AIRecognitionProvider {
   }
 }
 
+class GrokAIProvider implements AIRecognitionProvider {
+  GrokAIProvider({http.Client? client}) : _client = client ?? http.Client();
+
+  final http.Client _client;
+
+  @override
+  Future<List<DetectedItem>> recognizeItems(String imageData) async {
+    if (imageData.startsWith('SAMPLE_BAG')) {
+      return SimulatedAIProvider().recognizeItems(imageData);
+    }
+
+    final response = await _client
+        .post(
+          Uri.base.resolve('api/recognize'),
+          headers: {'content-type': 'application/json'},
+          body: jsonEncode({'imageData': imageData}),
+        )
+        .timeout(const Duration(minutes: 5));
+
+    Map<String, dynamic> payload;
+    try {
+      payload = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      throw Exception(
+        'Recognition server returned an unreadable response (${response.statusCode}).',
+      );
+    }
+
+    if (response.statusCode != 200) {
+      final message = payload['error']?.toString() ??
+          'Recognition failed (${response.statusCode}).';
+      throw Exception(message);
+    }
+
+    final rawItems = payload['items'];
+    if (rawItems is! List) {
+      throw Exception('Recognition server returned no items.');
+    }
+
+    const uuid = Uuid();
+    return rawItems.map((raw) {
+      final item = raw as Map<String, dynamic>;
+      return DetectedItem(
+        id: uuid.v4(),
+        name: (item['name'] as String?)?.trim().isNotEmpty == true
+            ? (item['name'] as String).trim()
+            : 'Unknown item',
+        x: _clamp01(item['x']),
+        y: _clamp01(item['y']),
+        width: _clampSize(item['width']),
+        height: _clampSize(item['height']),
+        confidence: _clamp01(item['confidence'] ?? 0.8),
+      );
+    }).toList();
+  }
+
+  double _clamp01(Object? value) {
+    final number = value is num ? value.toDouble() : 0.0;
+    if (number < 0) return 0;
+    if (number > 1) return 1;
+    return number;
+  }
+
+  double _clampSize(Object? value) {
+    final number = _clamp01(value);
+    return number < 0.02 ? 0.02 : number;
+  }
+}
+
 class AIRecognitionService {
-  AIRecognitionProvider _provider = SimulatedAIProvider();
+  AIRecognitionProvider _provider = GrokAIProvider();
 
   void setProvider(AIRecognitionProvider provider) {
     _provider = provider;

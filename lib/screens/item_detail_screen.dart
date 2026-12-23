@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/app_state.dart';
-import '../widgets/bounding_box_overlay.dart';
+import '../widgets/photo_with_boxes.dart';
 
 class ItemDetailScreen extends StatelessWidget {
   final SearchResult result;
@@ -47,22 +47,13 @@ class ItemDetailScreen extends StatelessWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (isSample)
-                        _buildSamplePlaceholder()
-                      else if (imageBytes != null)
-                        Image.memory(imageBytes, fit: BoxFit.cover)
-                      else
-                        _buildSamplePlaceholder(),
-                      BoundingBoxOverlay(
-                        items: [result.item],
-                        selectedItemId: result.item.id,
-                        onItemTap: (_) {},
-                        highlightMode: true,
-                      ),
-                    ],
+                  child: PhotoWithBoxes(
+                    imageBytes: isSample ? null : imageBytes,
+                    placeholder: _buildSamplePlaceholder(),
+                    items: [result.item],
+                    selectedItemId: result.item.id,
+                    onItemTap: (_) {},
+                    highlightMode: true,
                   ),
                 ),
               ),

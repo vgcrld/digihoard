@@ -28,13 +28,19 @@ cd digihoard
 # Get dependencies
 flutter pub get
 
-# Run on web (Chrome)
-flutter run -d chrome
-
-# Or build for web
+# Build the web app
 flutter build web
-# Then serve build/web with any static file server
+
+# Copy the example env file and add your Grok API key
+cp .env.example .env.local
+
+# Serve the app and the local Grok recognition proxy
+python3 tools/serve.py
 ```
+
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Uploaded photos are sent to the local proxy, which calls Grok. The API key stays on this machine and is never bundled into the Flutter app.
+
+Sample bags on the Snap screen still use placeholder detections. Upload a real photo to run Grok.
 
 ### Demo Mode
 
@@ -91,10 +97,9 @@ abstract class AIRecognitionProvider {
 }
 ```
 
-Currently using `SimulatedAIProvider` for the prototype. To add real AI:
+Uploaded photos use `GrokAIProvider`, which posts the image to `/api/recognize` on the local server in `tools/serve.py`. That server calls the Grok Responses API with `grok-4.7` and returns item names plus normalized boxes.
 
-1. Implement `AIRecognitionProvider`
-2. Call `aiService.setProvider(yourProvider)`
+Sample bags still use `SimulatedAIProvider`.
 
 See [docs/bag-capture-and-ai-recognition.md](docs/bag-capture-and-ai-recognition.md) for details.
 
@@ -116,7 +121,7 @@ flutter test
 ### Code Analysis
 
 ```bash
-flutter analyze
+flutter analyze --no-fatal-infos
 ```
 
 ### Building for Production
@@ -143,7 +148,7 @@ The built app will be in `build/web/`.
 
 ## Future Enhancements
 
-- [ ] Real multimodal AI integration (Claude/GPT-4o Vision)
+- [x] Real multimodal AI integration (Grok vision via local proxy)
 - [ ] Cloud sync across devices
 - [ ] iOS/Android native builds
 - [ ] Barcode/QR code scanning

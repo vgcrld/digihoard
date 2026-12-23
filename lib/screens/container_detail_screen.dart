@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/app_state.dart';
 import '../models/models.dart';
-import '../widgets/bounding_box_overlay.dart';
+import '../widgets/photo_with_boxes.dart';
 
 class ContainerDetailScreen extends StatelessWidget {
   final String containerId;
@@ -172,7 +172,7 @@ class _BagCardState extends State<_BagCard> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: SizedBox(
-                height: 200,
+                height: 280,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
@@ -180,26 +180,17 @@ class _BagCardState extends State<_BagCard> {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (isSample)
-                          _buildSamplePlaceholder()
-                        else if (imageBytes != null)
-                          Image.memory(imageBytes, fit: BoxFit.cover)
-                        else
-                          _buildSamplePlaceholder(),
-                        BoundingBoxOverlay(
-                          items: activeItems,
-                          selectedItemId: _selectedItemId,
-                          onItemTap: (itemId) {
-                            setState(() {
-                              _selectedItemId =
-                                  _selectedItemId == itemId ? null : itemId;
-                            });
-                          },
-                        ),
-                      ],
+                    child: PhotoWithBoxes(
+                      imageBytes: isSample ? null : imageBytes,
+                      placeholder: _buildSamplePlaceholder(),
+                      items: widget.bag.items,
+                      selectedItemId: _selectedItemId,
+                      onItemTap: (itemId) {
+                        setState(() {
+                          _selectedItemId =
+                              _selectedItemId == itemId ? null : itemId;
+                        });
+                      },
                     ),
                   ),
                 ),
