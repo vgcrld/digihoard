@@ -138,6 +138,7 @@ The built app will be in `build/web/`.
 - [Screen Wireframes](docs/screen-wireframes.md) — Layout sketches for the three main screens
 - [App Flow Diagram](docs/app-flow-diagram.md) — Mermaid flowchart of the core user flow
 - [Bag Capture & AI Recognition](docs/bag-capture-and-ai-recognition.md) — MVP data capture, video capture, calibration grids, and bag identification
+- [Next Steps (UI & Image Recognition)](docs/next-steps.md) — Roadmap for improving image recognition and the application interface
 
 ## Design Principles
 
